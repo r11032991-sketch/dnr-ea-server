@@ -1,0 +1,16 @@
+{
+  "name": "dnr-ea-live-server",
+  "version": "1.0.0",
+  "description": "DnR EA Multi-Investor Live Dashboard Server",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "keywords": ["dnr-ea", "mt5", "forex", "dashboard"],
+  "author": "DnR EA",
+  "license": "UNLICENSED"
+}

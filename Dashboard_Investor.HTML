@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DnR EA — Live Investor Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&family=VT323&display=swap" rel="stylesheet">
+<style>
+:root {
+  --g:  #00ff41; --g2: #00cc33; --gd: #1a4d1a;
+  --c:  #00f5ff; --r:  #ff003c; --y:  #ffe600;
+  --o:  #ff6600; --bg: #020c02; --bp: #040f04;
+  --bc: #060f06; --dm: #1a4d1a;
+  --gg: 0 0 8px #00ff41,0 0 20px rgba(0,255,65,.4);
+  --gc: 0 0 8px #00f5ff,0 0 20px rgba(0,245,255,.4);
+  --gr: 0 0 8px #ff003c,0 0 20px rgba(255,0,60,.4);
+  --gy: 0 0 8px #ffe600,0 0 20px rgba(255,230,0,.4);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+
+body{
+background:var(–bg);color:var(–g);
+font-family:‘Share Tech Mono’,monospace;
+min-height:100vh;overflow-x:hidden;
+cursor:crosshair;
+}
+
+/* scanline */
+body::before{
+content:’’;position:fixed;inset:0;z-index:9998;pointer-events:none;
+background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,.1) 2px,rgba(0,0,0,.1) 4px);
+animation:sl 10s linear infinite;
+}
+@keyframes sl{0%{background-position:0 0}100%{background-position:0 100px}}
+
+/* grid bg */
+body::after{
+content:’’;position:fixed;inset:0;z-index:0;pointer-events:none;
+background-image:linear-gradient(rgba(0,255,65,.05) 1px,transparent 1px),
+linear-gradient(90deg,rgba(0,255,65,.05) 1px,transparent 1px);
+background-size:40px 40px;
+}
+
+.wrap{position:relative;z-index:1;max-width:1440px;margin:0 auto;padding:16px 20px 60px}
+
+/* ═══ HEADER ═══ */
+.hdr{
+display:flex;align-items:center;justify-content:space-between;
+padding:14px 24px;margin-bottom:20px;
+border:1px solid rgba(0,255,65,.3);
+background:rgba(0,255,65,.02);position:relative;overflow:hidden;
+}
+.hdr::before{
+content:’’;position:absolute;top:0;left:-100%;width:50%;height:2px;
+background:linear-gradient(90deg,transparent,var(–g),transparent);
+animation:scan 4s linear infinite;
+}
+@keyframes scan{0%{left:-50%}100%{left:120%}}
+
+.logo{display:flex;align-items:center;gap:14px}
+.logo-hex{
+width:54px;height:54px;display:flex;align-items:center;justify-content:center;
+border:2px solid var(–g);
+clip-path:polygon(25% 0%,75% 0%,100% 50%,75% 100%,25% 100%,0% 50%);
+background:rgba(0,255,65,.08);animation:hpulse 2.5s ease-in-out infinite;
+}
+@keyframes hpulse{0%,100%{box-shadow:var(–gg)}50%{box-shadow:0 0 30px #00ff41,0 0 60px rgba(0,255,65,.6)}}
+.logo-hex span{font-family:‘Orbitron’,sans-serif;font-size:11px;font-weight:900;color:var(–g)}
+.logo-text .t1{font-family:‘Orbitron’,sans-serif;font-size:28px;font-weight:900;color:var(–g);text-shadow:var(–gg);letter-spacing:4px;line-height:1}
+.logo-text .t2{font-size:10px;color:var(–c);letter-spacing:3px;text-shadow:var(–gc);margin-top:3px}
+
+.hdr-right{display:flex;flex-direction:column;align-items:flex-end;gap:5px}
+.live-pill{
+display:flex;align-items:center;gap:7px;
+padding:4px 12px;border:1px solid var(–g);
+font-family:‘Orbitron’,sans-serif;font-size:10px;
+background:rgba(0,255,65,.06);
+}
+.ldot{width:7px;height:7px;border-radius:50%;background:var(–g);box-shadow:var(–gg);animation:blink 1s step-end infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0}}
+.clock-big{font-family:‘VT323’,monospace;font-size:30px;color:var(–c);text-shadow:var(–gc);letter-spacing:2px}
+.hdr-sub{font-size:9px;color:var(–dm);letter-spacing:2px}
+
+/* ═══ STATS GLOBAL ═══ */
+.global-stats{
+display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:20px;
+}
+.gcard{
+padding:14px 16px;
+border:1px solid rgba(0,255,65,.25);
+background:rgba(0,255,65,.02);
+position:relative;overflow:hidden;
+clip-path:polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,10px 100%,0 calc(100% - 10px));
+transition:border-color .3s;
+}
+.gcard:hover{border-color:rgba(0,255,65,.6)}
+.gcard::after{
+content:’’;position:absolute;top:0;left:0;right:0;height:1px;
+background:linear-gradient(90deg,transparent,var(–g),transparent);opacity:.5;
+}
+.gc-lbl{font-size:8px;color:var(–dm);letter-spacing:2px;margin-bottom:6px;text-transform:uppercase}
+.gc-val{font-family:‘Orbitron’,sans-serif;font-size:22px;font-weight:700;line-height:1}
+.gc-val.g{color:var(–g);text-shadow:var(–gg)}
+.gc-val.c{color:var(–c);text-shadow:var(–gc)}
+.gc-val.y{color:var(–y);text-shadow:var(–gy)}
+.gc-val.r{color:var(–r);text-shadow:var(–gr)}
+.gc-val.o{color:var(–o);text-shadow:0 0 8px var(–o)}
+.gc-sub{font-size:8px;color:var(–dm);margin-top:4px}
+
+/* ═══ SECTION TITLE ═══ */
+.sec-title{
+display:flex;align-items:center;gap:12px;margin-bottom:14px;
+}
+.sec-title h2{
+font-family:‘Orbitron’,sans-serif;font-size:11px;font-weight:700;
+color:var(–g);letter-spacing:4px;text-transform:uppercase;
+}
+.sec-line{flex:1;height:1px;background:linear-gradient(90deg,rgba(0,255,65,.4),transparent)}
+
+/* ═══ GRID INVESTOR CARDS ═══ */
+.investor-grid{
+display:grid;
+grid-template-columns:repeat(auto-fill,minmax(440px,1fr));
+gap:16px;margin-bottom:24px;
+}
+
+/* ── Investor Card ── */
+.icard{
+background:var(–bc);
+border:1px solid rgba(0,255,65,.2);
+position:relative;overflow:hidden;
+transition:border-color .3s,transform .2s;
+}
+.icard:hover{border-color:rgba(0,255,65,.5);transform:translateY(-2px)}
+.icard.offline{border-color:rgba(255,0,60,.2);opacity:.7}
+.icard.offline .ic-glow{background:rgba(255,0,60,.04)}
+
+.ic-glow{
+position:absolute;inset:0;pointer-events:none;
+background:radial-gradient(ellipse at top left,rgba(0,255,65,.04) 0%,transparent 70%);
+}
+
+/* Card header */
+.ic-hdr{
+display:flex;align-items:center;justify-content:space-between;
+padding:10px 14px;
+border-bottom:1px solid rgba(0,255,65,.15);
+background:rgba(0,255,65,.03);
+}
+.ic-id{font-family:‘Orbitron’,sans-serif;font-size:12px;font-weight:700;color:var(–g);letter-spacing:2px}
+.ic-broker{font-size:9px;color:var(–dm);margin-top:2px;letter-spacing:1px}
+.ic-badges{display:flex;gap:6px;align-items:center}
+.badge{
+font-size:8px;padding:2px 8px;letter-spacing:2px;
+border:1px solid currentColor;font-family:‘Orbitron’,sans-serif;
+}
+.badge.online {color:var(–g);border-color:var(–g);box-shadow:var(–gg);animation:badgePulse 2s ease-in-out infinite}
+.badge.offline{color:var(–r);border-color:var(–r)}
+.badge.scalp  {color:var(–c);border-color:var(–c)}
+.badge.swing  {color:var(–y);border-color:var(–y)}
+.badge.hedge  {color:var(–o);border-color:var(–o)}
+@keyframes badgePulse{0%,100%{opacity:1}50%{opacity:.6}}
+
+/* Card body */
+.ic-body{padding:12px 14px}
+
+/* Row info 2 kolom */
+.ic-row{
+display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;
+}
+.ic-stat{background:rgba(0,0,0,.3);border:1px solid rgba(0,255,65,.1);padding:7px 10px}
+.ic-stat-lbl{font-size:7px;color:var(–dm);letter-spacing:2px;margin-bottom:3px}
+.ic-stat-val{font-family:‘Orbitron’,sans-serif;font-size:14px;font-weight:700}
+.ic-stat-val.g {color:var(–g);text-shadow:0 0 6px rgba(0,255,65,.6)}
+.ic-stat-val.c {color:var(–c);text-shadow:0 0 6px rgba(0,245,255,.6)}
+.ic-stat-val.r {color:var(–r);text-shadow:0 0 6px rgba(255,0,60,.6)}
+.ic-stat-val.y {color:var(–y)}
+.ic-stat-val.dm{color:var(–dm)}
+
+/* Engine status row */
+.ic-engines{
+display:flex;gap:6px;margin-bottom:10px;
+}
+.eng-pill{
+flex:1;padding:5px 8px;text-align:center;
+border:1px solid rgba(0,255,65,.15);background:rgba(0,0,0,.3);
+}
+.eng-pill-lbl{font-size:7px;color:var(–dm);letter-spacing:1px;margin-bottom:3px}
+.eng-pill-val{font-size:9px;font-family:‘Orbitron’,sans-serif;font-weight:700}
+
+/* Signal bar */
+.sig-big{
+text-align:center;padding:8px;
+border:1px solid rgba(0,255,65,.15);
+background:rgba(0,0,0,.3);margin-bottom:10px;
+}
+.sig-lbl{font-size:7px;color:var(–dm);letter-spacing:2px;margin-bottom:3px}
+.sig-val{font-family:‘VT323’,monospace;font-size:26px;letter-spacing:2px}
+.sig-val.buy {color:var(–c);text-shadow:var(–gc)}
+.sig-val.sell{color:var(–r);text-shadow:var(–gr)}
+.sig-val.idle{color:var(–dm)}
+
+/* TP Progress */
+.tp-wrap{margin-bottom:8px}
+.tp-hdr{display:flex;justify-content:space-between;font-size:8px;margin-bottom:4px}
+.tp-hdr .lbl{color:var(–dm)}
+.tp-hdr .val{color:var(–y);font-family:‘Orbitron’,sans-serif;font-size:9px}
+.tp-bar{height:6px;background:rgba(255,230,0,.08);border:1px solid rgba(255,230,0,.15);overflow:hidden}
+.tp-fill{
+height:100%;
+background:linear-gradient(90deg,#3d3000,#ffe600);
+box-shadow:0 0 8px rgba(255,230,0,.7);
+transition:width 1s ease;position:relative;
+}
+.tp-fill::after{
+content:’’;position:absolute;right:0;top:0;bottom:0;width:2px;
+background:var(–y);animation:blink .5s step-end infinite;
+}
+
+/* Positions mini list */
+.pos-list{display:flex;flex-direction:column;gap:4px}
+.pos-item{
+display:flex;align-items:center;justify-content:space-between;
+padding:4px 8px;border:1px solid rgba(0,255,65,.1);
+font-size:8px;
+}
+.pos-item.buy  {border-left:2px solid var(–c)}
+.pos-item.sell {border-left:2px solid var(–r)}
+.pos-item.hedge{border-left:2px solid var(–y)}
+.pit{font-family:‘Orbitron’,sans-serif;font-size:9px;font-weight:700}
+.pit.buy  {color:var(–c)}
+.pit.sell {color:var(–r)}
+.pit.hedge{color:var(–y)}
+.pim{color:var(–dm);font-size:7px}
+.pip{font-family:‘Orbitron’,sans-serif;font-size:9px}
+.pip.up  {color:var(–g)}
+.pip.down{color:var(–r)}
+
+/* Card footer */
+.ic-ftr{
+padding:6px 14px;
+border-top:1px solid rgba(0,255,65,.1);
+background:rgba(0,255,65,.02);
+display:flex;justify-content:space-between;
+font-size:7px;color:var(–dm);
+}
+
+/* ═══ EMPTY STATE ═══ */
+.empty-state{
+text-align:center;padding:80px 20px;
+border:1px solid rgba(0,255,65,.1);
+background:rgba(0,255,65,.01);
+}
+.empty-state .e-icon{
+font-family:‘VT323’,monospace;font-size:60px;
+color:rgba(0,255,65,.2);margin-bottom:12px;
+}
+.empty-state p{color:var(–dm);font-size:11px;letter-spacing:2px;line-height:2}
+
+/* ═══ TICKER ═══ */
+.ticker{
+position:fixed;bottom:0;left:0;right:0;z-index:100;
+background:rgba(2,12,2,.95);
+border-top:1px solid rgba(0,255,65,.2);
+padding:5px 0;overflow:hidden;
+}
+.ticker-inner{
+display:flex;gap:60px;
+animation:tick 40s linear infinite;white-space:nowrap;
+}
+@keyframes tick{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
+.ti{font-size:9px;color:var(–g);letter-spacing:2px}
+.ts{color:var(–dm)}
+
+/* ═══ TOAST NOTIF ═══ */
+.toast-wrap{position:fixed;top:20px;right:20px;z-index:9999;display:flex;flex-direction:column;gap:8px}
+.toast{
+padding:10px 16px;min-width:260px;
+border:1px solid var(–g);background:rgba(2,12,2,.95);
+font-size:10px;color:var(–g);
+animation:toastIn .3s ease;
+}
+.toast.err{border-color:var(–r);color:var(–r)}
+@keyframes toastIn{from{opacity:0;transform:translateX(20px)}to{opacity:1;transform:translateX(0)}}
+
+/* ═══ CONNECTION STATUS ═══ */
+.conn-bar{
+display:flex;align-items:center;gap:8px;margin-bottom:16px;
+padding:8px 14px;border:1px solid rgba(0,255,65,.15);
+background:rgba(0,255,65,.02);font-size:9px;
+}
+.conn-dot{width:6px;height:6px;border-radius:50%}
+.conn-dot.ok {background:var(–g);box-shadow:var(–gg);animation:blink 1s step-end infinite}
+.conn-dot.err{background:var(–r);box-shadow:var(–gr)}
+.conn-txt{color:var(–dm);letter-spacing:1px}
+.conn-time{margin-left:auto;color:var(–dm)}
+
+/* Responsive */
+@media(max-width:900px){
+.global-stats{grid-template-columns:repeat(3,1fr)}
+.investor-grid{grid-template-columns:1fr}
+}
+@media(max-width:500px){
+.global-stats{grid-template-columns:1fr 1fr}
+.logo-text .t1{font-size:20px}
+}
+</style>
+
+</head>
+<body>
+<div class="wrap">
+
+  <!-- HEADER -->
+
+  <div class="hdr">
+    <div class="logo">
+      <div class="logo-hex"><span>DnR</span></div>
+      <div class="logo-text">
+        <div class="t1">DnR EA</div>
+        <div class="t2">LIVE INVESTOR DASHBOARD · MULTI AKUN · REAL-TIME</div>
+      </div>
+    </div>
+    <div class="hdr-right">
+      <div class="live-pill"><div class="ldot"></div>SISTEM AKTIF</div>
+      <div class="clock-big" id="clock">--:--:--</div>
+      <div class="hdr-sub">XAUUSD · MT5 · EXNESS · REFRESH 3 DETIK</div>
+    </div>
+  </div>
+
+  <!-- CONNECTION STATUS -->
+
+  <div class="conn-bar">
+    <div class="conn-dot ok" id="connDot"></div>
+    <span class="conn-txt" id="connTxt">Menghubungkan ke server DnR EA...</span>
+    <span class="conn-time" id="connTime"></span>
+  </div>
+
+  <!-- GLOBAL STATS -->
+
+  <div class="global-stats">
+    <div class="gcard">
+      <div class="gc-lbl">▸ TOTAL INVESTOR</div>
+      <div class="gc-val c" id="gTotalAcc">0</div>
+      <div class="gc-sub">Akun terdaftar</div>
+    </div>
+    <div class="gcard">
+      <div class="gc-lbl">▸ AKUN ONLINE</div>
+      <div class="gc-val g" id="gOnline">0</div>
+      <div class="gc-sub">Sedang live trading</div>
+    </div>
+    <div class="gcard">
+      <div class="gc-lbl">▸ TOTAL BALANCE</div>
+      <div class="gc-val y" id="gBalance">$0.00</div>
+      <div class="gc-sub">Semua akun investor</div>
+    </div>
+    <div class="gcard">
+      <div class="gc-lbl">▸ TOTAL FLOATING</div>
+      <div class="gc-val g" id="gFloat">$0.00</div>
+      <div class="gc-sub">P&L terbuka semua akun</div>
+    </div>
+    <div class="gcard">
+      <div class="gc-lbl">▸ POSISI TERBUKA</div>
+      <div class="gc-val o" id="gPositions">0</div>
+      <div class="gc-sub">Total semua akun</div>
+    </div>
+  </div>
+
+  <!-- INVESTOR CARDS -->
+
+  <div class="sec-title">
+    <h2>▸ Monitor Akun Investor</h2>
+    <div class="sec-line"></div>
+    <span style="font-size:9px;color:var(--dm);letter-spacing:1px" id="lastRefresh">--</span>
+  </div>
+
+  <div class="investor-grid" id="investorGrid">
+    <div class="empty-state">
+      <div class="e-icon">[ DnR ]</div>
+      <p>Menunggu data dari EA...<br>
+      Pastikan EA sudah terhubung ke server<br>
+      dan WebRequest aktif di MT5</p>
+    </div>
+  </div>
+
+</div>
+
+<!-- TOAST -->
+
+<div class="toast-wrap" id="toastWrap"></div>
+
+<!-- TICKER -->
+
+<div class="ticker">
+  <div class="ticker-inner" id="tickerInner">
+    <span class="ti">DnR EA v2.0</span><span class="ts"> /// </span>
+    <span class="ti">HYBRID SCALPING + SWING + HEDGING</span><span class="ts"> /// </span>
+    <span class="ti">PLATFORM: MT5 · XAUUSD · EXNESS</span><span class="ts"> /// </span>
+    <span class="ti">REAL-TIME MULTI INVESTOR MONITOR</span><span class="ts"> /// </span>
+    <span class="ti">ENGINE 1: SCALPING [EMA CROSS + RSI + BB]</span><span class="ts"> /// </span>
+    <span class="ti">ENGINE 2: SWING [FRACTAL SR + HEDGING]</span><span class="ts"> /// </span>
+    <span class="ti">DnR EA v2.0</span><span class="ts"> /// </span>
+    <span class="ti">HYBRID SCALPING + SWING + HEDGING</span><span class="ts"> /// </span>
+    <span class="ti">PLATFORM: MT5 · XAUUSD · EXNESS</span><span class="ts"> /// </span>
+    <span class="ti">REAL-TIME MULTI INVESTOR MONITOR</span><span class="ts"> /// </span>
+    <span class="ti">ENGINE 1: SCALPING [EMA CROSS + RSI + BB]</span><span class="ts"> /// </span>
+    <span class="ti">ENGINE 2: SWING [FRACTAL SR + HEDGING]</span><span class="ts"> /// </span>
+  </div>
+</div>
+
+<script>
+// ── CONFIG — ganti SERVER_URL setelah deploy Railway ──────────────
+const SERVER_URL = window.location.origin; // otomatis pakai domain Railway
+const REFRESH_MS = 3000;
+
+// ── Clock ─────────────────────────────────────────────────────────
+function updateClock() {
+  const n = new Date();
+  document.getElementById('clock').textContent =
+    [n.getHours(),n.getMinutes(),n.getSeconds()].map(x=>String(x).padStart(2,'0')).join(':');
+}
+setInterval(updateClock, 1000); updateClock();
+
+// ── Toast ─────────────────────────────────────────────────────────
+function toast(msg, isErr=false) {
+  const w = document.getElementById('toastWrap');
+  const d = document.createElement('div');
+  d.className = 'toast' + (isErr?' err':'');
+  d.textContent = msg;
+  w.appendChild(d);
+  setTimeout(() => d.remove(), 3500);
+}
+
+// ── Format angka ──────────────────────────────────────────────────
+function fmt(v, prefix='$', dec=2) {
+  const n = parseFloat(v) || 0;
+  return (n>=0 ? prefix : '-'+prefix) + Math.abs(n).toFixed(dec);
+}
+function fmtPnL(v) {
+  const n = parseFloat(v)||0;
+  return (n>=0?'+':'')+fmt(n);
+}
+
+// ── Render satu investor card ─────────────────────────────────────
+function renderCard(id, d) {
+  const online  = d.online;
+  const pnlCls  = (parseFloat(d.float_pnl)||0) >= 0 ? 'g' : 'r';
+  const sigCls  = d.scalp_signal === 'BUY' ? 'buy' : d.scalp_signal === 'SELL' ? 'sell' : 'idle';
+  const sigTxt  = d.scalp_signal || 'IDLE';
+  const e1on    = d.engine1_on;
+  const e2on    = d.engine2_on;
+  const swBuy   = d.swing_buy_active;
+  const swSell  = d.swing_sell_active;
+  const tpPct   = Math.min(100, Math.max(0, ((parseFloat(d.swing_floating)||0) / (parseFloat(d.swing_tp_target)||1000)) * 100));
+  const spreadCls = (parseInt(d.spread)||0) < 200 ? 'g' : (parseInt(d.spread)||0) < 300 ? 'y' : 'r';
+
+  // Posisi aktif (parse dari field positions)
+  let posHTML = '';
+  if (d.positions && d.positions.length > 0) {
+    d.positions.forEach(p => {
+      const pCls = p.type === 'BUY' ? 'buy' : p.type === 'SELL' && p.comment.includes('HEDGE') ? 'hedge' : 'sell';
+      const pMode = p.comment.includes('HEDGE') ? 'HEDGING' : p.comment.includes('Swing') ? 'SWING' : 'SCALPING';
+      const pPnlCls = (parseFloat(p.profit)||0) >= 0 ? 'up' : 'down';
+      posHTML += `
+        <div class="pos-item ${pCls}">
+          <div>
+            <div class="pit ${pCls}">${p.type}</div>
+            <div class="pim">${pMode} · Lot ${p.lots}</div>
+          </div>
+          <div class="pim">${p.open_price}</div>
+          <div class="pip ${pPnlCls}">${fmtPnL(p.profit)}</div>
+        </div>`;
+    });
+  } else {
+    posHTML = `<div style="font-size:8px;color:var(--dm);padding:6px;text-align:center">Tidak ada posisi terbuka</div>`;
+  }
+
+  return `
+  <div class="icard ${online?'':'offline'}">
+    <div class="ic-glow"></div>
+    <div class="ic-hdr">
+      <div>
+        <div class="ic-id">AKUN #${id}</div>
+        <div class="ic-broker">${d.broker||'—'} · ${d.account_name||'Investor'}</div>
+      </div>
+      <div class="ic-badges">
+        ${e1on ? '<span class="badge scalp">SCALPING</span>' : ''}
+        ${e2on && swBuy && !swSell ? '<span class="badge swing">SWING</span>' : ''}
+        ${e2on && swSell ? '<span class="badge hedge">HEDGING</span>' : ''}
+        <span class="badge ${online?'online':'offline'}">${online?'● LIVE':'○ OFFLINE'}</span>
+      </div>
+    </div>
+    <div class="ic-body">
+      <div class="ic-row">
+        <div class="ic-stat">
+          <div class="ic-stat-lbl">BALANCE</div>
+          <div class="ic-stat-val g">${fmt(d.balance)}</div>
+        </div>
+        <div class="ic-stat">
+          <div class="ic-stat-lbl">EQUITY</div>
+          <div class="ic-stat-val g">${fmt(d.equity)}</div>
+        </div>
+        <div class="ic-stat">
+          <div class="ic-stat-lbl">FLOATING P&L</div>
+          <div class="ic-stat-val ${pnlCls}">${fmtPnL(d.float_pnl)}</div>
+        </div>
+        <div class="ic-stat">
+          <div class="ic-stat-lbl">SPREAD</div>
+          <div class="ic-stat-val ${spreadCls}">${d.spread||0} pts</div>
+        </div>
+      </div>
+
+      <div class="ic-engines">
+        <div class="eng-pill">
+          <div class="eng-pill-lbl">ENGINE 1 — SCALPING</div>
+          <div class="eng-pill-val" style="color:${e1on?'var(--g)':'var(--r)'}">${e1on?'ON ✓':'OFF ✗'}</div>
+        </div>
+        <div class="eng-pill">
+          <div class="eng-pill-lbl">ENGINE 2 — SWING/HEDGE</div>
+          <div class="eng-pill-val" style="color:${e2on?'var(--y)':'var(--r)'}">${e2on?'ON ✓':'OFF ✗'}</div>
+        </div>
+        <div class="eng-pill">
+          <div class="eng-pill-lbl">POSISI TERBUKA</div>
+          <div class="eng-pill-val" style="color:var(--c)">${d.open_positions||0} order</div>
+        </div>
+      </div>
+
+      <div class="sig-big">
+        <div class="sig-lbl">▸ SINYAL SCALPING TERAKHIR</div>
+        <div class="sig-val ${sigCls}">${sigTxt}</div>
+      </div>
+
+      <div class="tp-wrap">
+        <div class="tp-hdr">
+          <span class="lbl">▸ SWING GLOBAL TP PROGRESS</span>
+          <span class="val">${fmtPnL(d.swing_floating)} / $${parseFloat(d.swing_tp_target||1000).toFixed(0)}</span>
+        </div>
+        <div class="tp-bar">
+          <div class="tp-fill" style="width:${tpPct}%"></div>
+        </div>
+      </div>
+
+      <div style="font-size:8px;color:var(--dm);margin-bottom:6px;letter-spacing:1px">▸ POSISI AKTIF</div>
+      <div class="pos-list">${posHTML}</div>
+    </div>
+    <div class="ic-ftr">
+      <span>EMA: ${parseFloat(d.ema_fast||0).toFixed(2)} / ${parseFloat(d.ema_slow||0).toFixed(2)} / ${parseFloat(d.ema_trend||0).toFixed(2)}</span>
+      <span>RSI: ${parseFloat(d.rsi||0).toFixed(1)}</span>
+      <span>Update: ${d.lastUpdate ? new Date(d.lastUpdate).toLocaleTimeString('id-ID') : '--'}</span>
+    </div>
+  </div>`;
+}
+
+// ── Fetch & render semua akun ─────────────────────────────────────
+let prevAccounts = {};
+let connOk = false;
+
+async function fetchAndRender() {
+  try {
+    const [dataRes, statsRes] = await Promise.all([
+      fetch(`${SERVER_URL}/api/data`),
+      fetch(`${SERVER_URL}/api/stats`)
+    ]);
+    const data  = await dataRes.json();
+    const stats = await statsRes.json();
+
+    connOk = true;
+    document.getElementById('connDot').className = 'conn-dot ok';
+    document.getElementById('connTxt').textContent = 'Terhubung ke DnR EA Server — Data realtime aktif';
+    document.getElementById('connTime').textContent = 'Refresh: ' + new Date().toLocaleTimeString('id-ID');
+
+    // Update global stats
+    document.getElementById('gTotalAcc').textContent  = stats.total_accounts || 0;
+    document.getElementById('gOnline').textContent    = stats.online || 0;
+    document.getElementById('gBalance').textContent   = fmt(stats.total_balance);
+    const fp = parseFloat(stats.total_float_pnl)||0;
+    const fEl = document.getElementById('gFloat');
+    fEl.textContent  = fmtPnL(fp);
+    fEl.className    = 'gc-val ' + (fp >= 0 ? 'g' : 'r');
+
+    // Total posisi
+    let totalPos = 0;
+    Object.values(data).forEach(d => totalPos += (parseInt(d.open_positions)||0));
+    document.getElementById('gPositions').textContent = totalPos;
+
+    // Render cards
+    const grid = document.getElementById('investorGrid');
+    const ids  = Object.keys(data);
+
+    if (ids.length === 0) {
+      grid.innerHTML = `<div class="empty-state">
+        <div class="e-icon">[ DnR ]</div>
+        <p>Belum ada akun investor terhubung<br>Pastikan EA sudah running dan WebRequest aktif</p>
+      </div>`;
+    } else {
+      // Cek akun baru (notif)
+      ids.forEach(id => {
+        if (!prevAccounts[id]) toast(`▸ Akun #${id} (${data[id].account_name||'Investor'}) terhubung`);
+      });
+      grid.innerHTML = ids.map(id => renderCard(id, data[id])).join('');
+    }
+
+    prevAccounts = data;
+    document.getElementById('lastRefresh').textContent =
+      'Terakhir refresh: ' + new Date().toLocaleTimeString('id-ID');
+
+    // Update ticker dinamis
+    updateTicker(stats, totalPos);
+
+  } catch(e) {
+    connOk = false;
+    document.getElementById('connDot').className = 'conn-dot err';
+    document.getElementById('connTxt').textContent = 'Gagal terhubung ke server — Coba lagi...';
+    console.error('Fetch error:', e);
+  }
+}
+
+// ── Update ticker dengan data live ───────────────────────────────
+function updateTicker(stats, totalPos) {
+  const base = [
+    'DnR EA v2.0',
+    `INVESTOR AKTIF: ${stats.online||0}/${stats.total_accounts||0}`,
+    `TOTAL BALANCE: ${fmt(stats.total_balance)}`,
+    `FLOATING P&L: ${fmtPnL(stats.total_float_pnl)}`,
+    `POSISI TERBUKA: ${totalPos} ORDER`,
+    'HYBRID SCALPING + SWING + HEDGING',
+    'ENGINE 1: SCALPING [EMA CROSS + RSI + BB]',
+    'ENGINE 2: SWING [FRACTAL SR + HEDGING]',
+    'PLATFORM: MT5 · XAUUSD · EXNESS',
+  ];
+  const doubled = [...base, ...base];
+  document.getElementById('tickerInner').innerHTML =
+    doubled.map((t,i) => i%2===0
+      ? `<span class="ti">${t}</span>`
+      : `<span class="ti">${t}</span><span class="ts"> /// </span>`
+    ).join('');
+}
+
+// ── Start polling ─────────────────────────────────────────────────
+fetchAndRender();
+setInterval(fetchAndRender, REFRESH_MS);
+</script>
+
+</body>
+</html>
